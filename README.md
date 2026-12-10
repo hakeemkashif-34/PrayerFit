@@ -17,13 +17,13 @@ PrayerFit syncs your 5 daily prayers and your masjid's iqamah times to Google Ca
 
 Sign in with Google, answer a few setup questions, and a "Prayers" calendar appears in your Google Calendar.
 
-It's live, with over [NUMBER] users in Ottawa.
+It's live, with 70+ users in Ottawa.
 
 ## 🎬 Overview (animated)
 
 A short animated video on what PrayerFit does.
 
-[VIDEO_URL]
+https://github.com/user-attachments/assets/e6288f7e-c73b-43af-aa50-810d5bc6fed8
 
 ## 📱 Demo
 
@@ -219,4 +219,4 @@ Hakeem Kashif, Computer Science student at Carleton University.
 
 1. GitHub: [hakeemkashif-34](https://github.com/hakeemkashif-34)
 2. Live site: [prayerfit.me](https://prayerfit.me)
-3. LinkedIn: [LINKEDIN_URL]
+3. LinkedIn: [hakeem-kashif](https://www.linkedin.com/in/hakeem-kashif/)
