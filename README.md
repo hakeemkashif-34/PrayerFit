@@ -2,32 +2,17 @@
 
 PrayerFit syncs your 5 daily prayers and your masjid's iqamah times to Google Calendar, and plans them around your day.
 
-[![Live site](https://img.shields.io/badge/live-prayerfit.me-2e7d32)](https://prayerfit.me)
-[![Tests](https://github.com/hakeemkashif-34/PrayerFit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/hakeemkashif-34/PrayerFit/actions/workflows/tests.yml)
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
-![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Azure](https://img.shields.io/badge/Azure-Linux%20VM-0078D4?logo=microsoftazure&logoColor=white)
-
 ## 🌐 Try it
 
 [prayerfit.me](https://prayerfit.me)
 
-Sign in with Google, answer a few setup questions, and a "Prayers" calendar appears in your Google Calendar.
-
-It's live, with 70+ users in Ottawa.
+It's live, with 70+ users 👥.
 
 ## 🎬 Overview (animated)
-
-A short animated video on what PrayerFit does.
 
 https://github.com/user-attachments/assets/e6288f7e-c73b-43af-aa50-810d5bc6fed8
 
 ## 📱 Demo
-
-Setting up PrayerFit and connecting it to Google Calendar.
 
 https://github.com/user-attachments/assets/692cedce-c39d-45ee-bee5-ea631ed26695
 
@@ -212,11 +197,3 @@ More: [Testing](docs/TECHNICAL.md#testing)
 ## 🛠️ Run it yourself
 
 See [docs/SETUP.md](docs/SETUP.md) for running it locally, linking masjids, deploying to Azure, and running the tests.
-
-## 👤 Author
-
-Hakeem Kashif, Computer Science student at Carleton University.
-
-1. GitHub: [hakeemkashif-34](https://github.com/hakeemkashif-34)
-2. Live site: [prayerfit.me](https://prayerfit.me)
-3. LinkedIn: [hakeem-kashif](https://www.linkedin.com/in/hakeem-kashif/)
