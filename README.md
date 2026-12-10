@@ -19,7 +19,7 @@ Sign in with Google, answer a few setup questions, and a "Prayers" calendar appe
 
 It's live, with 70+ users in Ottawa.
 
-## 🎬 Overview (animated)
+## 🎬 Overview 
 
 A short animated video on what PrayerFit does.
 
