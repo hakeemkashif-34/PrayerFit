@@ -335,7 +335,7 @@ Masjids:
 
 ## Deploy
 
-PrayerFit runs on one small Linux VM on Azure, with the same Docker Compose setup as my laptop plus Caddy in front for HTTPS. It's at https://prayerfit.canadacentral.cloudapp.azure.com until I switch to prayerfit.me. Why I picked a VM, and what each deploy file does, is in [TECHNICAL.md](TECHNICAL.md#hosting).
+PrayerFit runs on one small Linux VM on Azure, with the same Docker Compose setup as my laptop plus Caddy in front for HTTPS. It's live at https://prayerfit.me. It started at the free Azure address, https://prayerfit.canadacentral.cloudapp.azure.com, until I switched (see [Switching to prayerfit.me](#switching-to-prayerfitme)). Why I picked a VM, and what each deploy file does, is in [TECHNICAL.md](TECHNICAL.md#hosting).
 
 ### 1. Azure portal
 
@@ -505,11 +505,11 @@ export DATABASE_URL=postgresql://prayerfit:change-me@localhost:5432/prayerfit
 pytest
 ```
 
-Use the same user, password, and database name as in your `.env`. You should see `976 passed`.
+Use the same user, password, and database name as in your `.env`. You should see `1087 passed`.
 
-The tests never call the real Google, Photon, MAWAQIT, or OpenRouteService. They use fakes (`tests/fake_google.py`, `tests/fake_photon.py`, `tests/fake_mawaqit.py`, and `tests/fake_ors.py`) and fake keys, so no real settings are needed.
+The tests never call the real Google, Photon, MAWAQIT, mymasjid.ca, or OpenRouteService. They use fakes (`tests/fake_google.py`, `tests/fake_photon.py`, `tests/fake_mawaqit.py`, `tests/fake_mymasjid.py`, and `tests/fake_ors.py`) and fake keys, so no real settings are needed.
 
-To run only the tests that don't need the database: `pytest -m "not database"` (`478 passed, 498 deselected`).
+To run only the tests that don't need the database: `pytest -m "not database"` (`556 passed, 531 deselected`).
 
 When you're done, stop Postgres with `docker compose down`.
 
@@ -522,4 +522,4 @@ npx playwright install chromium   # once
 npx playwright test
 ```
 
-You should see `324 passed`: 162 tests, each on a desktop and a phone-sized screen. The tests mock the API, so the backend doesn't need to be running.
+You should see `334 passed`: 167 tests, each on a desktop and a phone-sized screen. The tests mock the API, so the backend doesn't need to be running.

@@ -246,7 +246,7 @@ The private /stats page has 2 cards:
    f) 5 to 7 evenly spaced labels along the bottom: round hours (like every 4 hours) for 1 to 3 days, with the date at midnight, and dates for longer ranges.
    g) Point at the graph (or tap it on a phone) and a dot appears on the line at the closest point, with a card above it: the date, the hour when it's hourly, and the total in large bold text. Moving off the graph or tapping elsewhere hides it. With the keyboard, tab to the graph and use the arrow keys, Home, and End.
    h) All times are Toronto time.
-   e) The line goes down when someone deletes their account. It's built from `user_count_changes`: how many people signed up and how many deleted their account in each hour. That table has no user ID, no email, and nothing else that leads back to a person.
+   i) The line goes down when someone deletes their account. It's built from `user_count_changes`: how many people signed up and how many deleted their account in each hour. That table has no user ID, no email, and nothing else that leads back to a person.
 2. **Masajid**: each masjid and how many users picked it, with a small "No MAWAQIT times" tag on masjids that aren't linked.
 
 Anyone else, signed in or not, gets "Page not found". Nothing links to it. With `ADMIN_EMAIL` empty, nobody can open it.
@@ -288,7 +288,7 @@ POST and PUT requests need an `Origin` header matching `APP_ORIGIN`. Browsers se
 
 ## Hosting
 
-PrayerFit runs on one small Linux VM on Azure, with the same Docker Compose setup as my laptop plus Caddy in front for HTTPS. It's at https://prayerfit.canadacentral.cloudapp.azure.com until I switch to prayerfit.me.
+PrayerFit runs on one small Linux VM on Azure, with the same Docker Compose setup as my laptop plus Caddy in front for HTTPS. It's live at https://prayerfit.me. It started at the free Azure address, https://prayerfit.canadacentral.cloudapp.azure.com, until I switched to prayerfit.me ([SETUP.md](SETUP.md#switching-to-prayerfitme)).
 
 ### Why a VM
 
@@ -319,6 +319,6 @@ The VM is Arm64, not x86 like my laptop. Every image in the compose files (Postg
 
 ## Testing
 
-The tests never call the real Google, Photon, MAWAQIT, or OpenRouteService. They use fakes (`tests/fake_google.py`, `tests/fake_photon.py`, `tests/fake_mawaqit.py`, and `tests/fake_ors.py`) and fake keys, so no real settings are needed.
+The tests never call the real Google, Photon, MAWAQIT, mymasjid.ca, or OpenRouteService. They use fakes (`tests/fake_google.py`, `tests/fake_photon.py`, `tests/fake_mawaqit.py`, `tests/fake_mymasjid.py`, and `tests/fake_ors.py`) and fake keys, so no real settings are needed.
 
 GitHub Actions runs both (`.github/workflows/tests.yml`) on every push and every pull request, with a throwaway Postgres for the backend tests. No real keys are used anywhere. To run them yourself, see [Run the tests](SETUP.md#run-the-tests).
