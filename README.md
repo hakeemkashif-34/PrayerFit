@@ -8,7 +8,7 @@ PrayerFit syncs your 5 daily prayers and your masjid's iqamah times to Google Ca
 
 It's live, with 70+ users 👥.
 
-## 🎬 Overview (animated)
+## 🎬 Overview 
 
 https://github.com/user-attachments/assets/e6288f7e-c73b-43af-aa50-810d5bc6fed8
 
