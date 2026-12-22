@@ -40,7 +40,7 @@ Google sign-in stays in Testing mode with test users until prayerfit.me is verif
 
 Accuracy rules
 A wrong prayer time means a missed prayer, so every prayer time calculation needs tests.
-Show where each time came from on the Settings page, not in each event. Events only get a description when a prayer was moved or clashes.
+Show where each time came from on the Settings page, not in each event. Events only get a description when a prayer was moved or clashes, when Jumuah isn't at the user's pick, or when the iqamah or Jumuah time was entered by hand. Those say when the masjid last updated them, like "KMA iqamah (last updated December 17, 2026)".
 Never apply a masjid time change unless it came from the masjid's own published source or a masjid admin confirmed it.
 
 Lessons from a similar app
