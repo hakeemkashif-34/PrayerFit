@@ -24,7 +24,7 @@ Busy times come first. It works in 2 passes:
    the events pass 1 planned. No gap means a clash (see fit_prayers.py).
 
 Events have no description, except a moved prayer, a clash, a Jumuah that
-couldn't be at the user's pick, and an iqamah entered by hand. Where each time came from is saved in
+couldn't be at the user's pick, and an iqamah or Jumuah I entered by hand. Where each time came from is saved in
 source_description and shown on the Settings page instead.
 
 Every masjid prayer gets 2 events: a drive block from the leave time to
@@ -335,15 +335,19 @@ def _jumuah(
     if choice.window is None:
         return None
     where = next(c for c in jumuah if c.masjid.id == choice.window.slot.masjid_id)
+    by_hand = ""
     if _jumuah_times(where, local_date)[1]:
-        source = f"{where.label} Jumuah ({where.times.announcement.label})"
+        label = _announced(where, local_date).jumuah_label
+        source = f"{where.label} Jumuah ({label or where.times.announcement.label})"
+        by_hand = source if label else ""
     else:
         source = f"{where.label} Jumuah ({where.times.source_label}, updated {_updated(where.times, user_zone)})"
     # Only when the user's pick couldn't be used: it clashes, it isn't on this
-    # Friday, or every Jumuah clashes. A Jumuah at the pick has no description.
+    # Friday, or every Jumuah clashes. A Jumuah at the pick has no reason to give.
     pick = setup.jumuah_pick
     at_pick = pick is not None and (choice.window.slot.masjid_id, choice.window.slot.order) == (pick.masjid_id, pick.order)
     description = choice.reason if choice.fit == "clash" or (pick is not None and not at_pick) else ""
+    description = " ".join(text for text in (description, by_hand) if text)
     return _masjid_events(
         setup, local_date, "dhuhr", "Jumuah", where, choice.window.slot.starts_at, source, user_zone,
         timedelta(minutes=where.jumuah_length), early=setup.jumuah_arrive_early_minutes, fit=choice.fit,

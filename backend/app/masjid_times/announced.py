@@ -15,8 +15,8 @@ Changes go through a PR, the same as code. The file says:
    on my laptop and on the server.
 3. entries: each with a start date, an end date (both included), and
    iqamah times, Jumuah times, or both. An end of null means "until a newer
-   entry". An entry's own label, like "entered by hand", goes in the
-   description of the events that use its iqamah.
+   entry". An entry's own label, like "last updated December 17, 2026",
+   goes in the description of the events that use its iqamah or Jumuah.
 
 An iqamah is a clock time ("12:30", 24-hour) or an offset ("adhan + 30",
 "sunset + 5"). Jumuah is a list of up to 3 clock times, used on every
@@ -66,7 +66,7 @@ class Rule:
     # "adhan" or "sunset" when clock is None.
     base: str | None = None
     minutes: int = 0
-    # The entry's own label, like "entered by hand". None uses the file's.
+    # The entry's own label, like "last updated December 17, 2026". None uses the file's.
     label: str | None = None
 
     def text(self) -> str:
@@ -97,6 +97,8 @@ class AnnouncedDay:
     iqamah: dict[str, Rule]
     # Empty when the date isn't a Friday or no entry gives Jumuah for it.
     jumuah: tuple[JumuahTime, ...]
+    # The Jumuah entry's own label. None uses the file's.
+    jumuah_label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -114,22 +116,24 @@ class Announcement:
             return None
         iqamah = {name: rule for e in found for name, rule in e.iqamah.items()}
         friday = local_date.weekday() == FRIDAY
-        jumuah = next((e.jumuah for e in reversed(found) if e.jumuah), ()) if friday else ()
+        jumuah_entry = next((e for e in reversed(found) if e.jumuah), None) if friday else None
+        jumuah = jumuah_entry.jumuah if jumuah_entry else ()
         if not iqamah and not jumuah:
             return None
-        return AnnouncedDay(local_date, iqamah, jumuah)
+        return AnnouncedDay(local_date, iqamah, jumuah, jumuah_entry.label if jumuah_entry else None)
 
     def range_covering(self, local_date: date) -> tuple[date, date | None, str | None] | None:
         """The start, end, and label of the times used on a date, for Settings.
 
-        The newest entry with no end date if there is one, otherwise the
+        The newest entry with no end date if there is one (a daily iqamah one
+        before a Jumuah one, since it started being used first), otherwise the
         earliest start and latest end of the entries covering the date.
         """
         found = [e for e in self.entries if e.covers(local_date)]
         if not found:
             return None
         if no_end := [e for e in found if e.end is None]:
-            newest = max(no_end, key=lambda e: e.start)
+            newest = max(no_end, key=lambda e: (bool(e.iqamah), e.start))
             return newest.start, None, newest.label
         return min(e.start for e in found), max(e.end for e in found), None
 
@@ -174,7 +178,7 @@ def _entry(raw: object, number: int) -> Entry:
         raise BadAnnouncement(f"{what} ends before it starts")
     label = raw.get("label")
     if label is not None and (not isinstance(label, str) or not label.strip()):
-        raise BadAnnouncement(f'{what} label must be text, like "entered by hand"')
+        raise BadAnnouncement(f'{what} label must be text, like "last updated December 17, 2026"')
 
     iqamah_raw = raw.get("iqamah") or {}
     if not isinstance(iqamah_raw, dict):

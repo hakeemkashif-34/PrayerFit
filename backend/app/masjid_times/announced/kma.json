@@ -20,7 +20,7 @@
     {"start": "2026-11-27", "end": "2026-11-27", "jumuah": ["11:30", "12:40", "13:30"]},
     {
       "note": "KMA's iqamah times, typed in on December 22, 2026 while its MAWAQIT page can't be read. No end: used until a newer entry",
-      "label": "entered by hand",
+      "label": "last updated December 17, 2026",
       "start": "2026-12-22",
       "end": null,
       "iqamah": {
@@ -30,6 +30,15 @@
         "maghrib": "adhan + 5",
         "isha": "19:40"
       }
+    },
+    {"label": "last updated December 17, 2026", "start": "2026-12-25", "end": "2026-12-25", "jumuah": ["11:40", "12:45", "13:35"]},
+    {"label": "last updated December 17, 2026", "start": "2027-01-01", "end": "2027-01-01", "jumuah": ["11:40", "12:45", "13:40"]},
+    {
+      "note": "KMA's regular Jumuah times. No end: used until a newer entry",
+      "label": "last updated December 17, 2026",
+      "start": "2027-01-08",
+      "end": null,
+      "jumuah": ["11:30", "12:40", "13:40"]
     }
   ]
 }
