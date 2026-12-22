@@ -148,8 +148,11 @@ def times_status(db: Session, masjid: Masjid, now: datetime, time_zone: str) -> 
     covering = announcement.range_covering(now.astimezone(ZoneInfo(time_zone)).date()) if announcement else None
     if covering is None:
         return status
-    start, end = covering
-    return f"{status}. Iqamah and Jumuah times from the {announcement.label} are used from {start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
+    start, end, label = covering
+    what = f"Iqamah times {label}" if label else f"Iqamah and Jumuah times from the {announcement.label}"
+    if end is None:
+        return f"{status}. {what} are used from {start:%b} {start.day}, {start.year}"
+    return f"{status}. {what} are used from {start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
 
 
 def _mawaqit_status(source: MasjidSource, now: datetime, time_zone: str) -> str:

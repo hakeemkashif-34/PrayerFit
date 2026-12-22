@@ -376,7 +376,7 @@ def test_the_real_kma_times_from_december_22_have_no_end():
     for day in (date(2026, 12, 22), date(2027, 6, 1)):
         rules = kma.day(day).iqamah
         assert {name: rule.text() for name, rule in rules.items()} == {
-            "fajr": "06:30", "dhuhr": "12:30", "asr": "14:45", "maghrib": "5 minutes after sunset", "isha": "19:40",
+            "fajr": "06:30", "dhuhr": "12:30", "asr": "14:45", "maghrib": "5 minutes after the adhan", "isha": "19:40",
         }
         assert {rule.label for rule in rules.values()} == {"entered by hand"}
     announced._load_dir.cache_clear()
