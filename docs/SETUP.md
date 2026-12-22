@@ -252,7 +252,8 @@ Use this when a masjid announces new times (on a poster, its website, or its own
    |---|---|
    | `label` | The source shown on Settings and saved with each event, like "KMA announcement" |
    | `mawaqit_ids` | The masjid's MAWAQIT IDs, as `list-masjids` shows them. `id/9793` for a share link, the page name for a page link |
-   | `start`, `end` | The first and last date, both included, like `"2026-11-01"` |
+   | `start`, `end` | The first and last date, both included, like `"2026-11-01"`. An `end` of `null` means until a newer entry starts |
+| `label` in an entry | Optional. Shown in the description of the events that use the entry's iqamah or Jumuah, like `KMA iqamah (last updated December 17, 2026)` |
    | `iqamah` | Any of the 5 prayers. A 24-hour clock time (`"19:40"`), `"adhan + 30"`, or `"sunset + 5"`. Prayers left out keep MAWAQIT's iqamah |
    | `jumuah` | Up to 3 clock times, earliest first, used on every Friday from `start` to `end` |
    | `note` | Optional. Ignored by the app, for whoever reviews the PR |

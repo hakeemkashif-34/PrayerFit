@@ -14,6 +14,7 @@ Which time each prayer uses:
    Jumuah picker chose. If no slot is picked, Dhuhr follows the weekly grid.
 4. Announced times (masjid_times/announced.py) win over MAWAQIT for the
    iqamah and Jumuah on their dates. Home prayers keep the adhan time.
+   An announced iqamah outside the prayer's own time isn't used.
 
 Busy times come first. It works in 2 passes:
 1. Masjid prayers: at the masjid only if the drive, the "how early"
@@ -22,8 +23,8 @@ Busy times come first. It works in 2 passes:
    earliest free gap of at least 10 minutes before its time ends, avoiding
    the events pass 1 planned. No gap means a clash (see fit_prayers.py).
 
-Events have no description, except a moved prayer, a clash, and a Jumuah
-that couldn't be at the user's pick. Where each time came from is saved in
+Events have no description, except a moved prayer, a clash, a Jumuah that
+couldn't be at the user's pick, and an iqamah or Jumuah I entered by hand. Where each time came from is saved in
 source_description and shown on the Settings page instead.
 
 Every masjid prayer gets 2 events: a drive block from the leave time to
@@ -334,15 +335,19 @@ def _jumuah(
     if choice.window is None:
         return None
     where = next(c for c in jumuah if c.masjid.id == choice.window.slot.masjid_id)
+    by_hand = ""
     if _jumuah_times(where, local_date)[1]:
-        source = f"{where.label} Jumuah ({where.times.announcement.label})"
+        label = _announced(where, local_date).jumuah_label
+        source = f"{where.label} Jumuah ({label or where.times.announcement.label})"
+        by_hand = source if label else ""
     else:
         source = f"{where.label} Jumuah ({where.times.source_label}, updated {_updated(where.times, user_zone)})"
     # Only when the user's pick couldn't be used: it clashes, it isn't on this
-    # Friday, or every Jumuah clashes. A Jumuah at the pick has no description.
+    # Friday, or every Jumuah clashes. A Jumuah at the pick has no reason to give.
     pick = setup.jumuah_pick
     at_pick = pick is not None and (choice.window.slot.masjid_id, choice.window.slot.order) == (pick.masjid_id, pick.order)
     description = choice.reason if choice.fit == "clash" or (pick is not None and not at_pick) else ""
+    description = " ".join(text for text in (description, by_hand) if text)
     return _masjid_events(
         setup, local_date, "dhuhr", "Jumuah", where, choice.window.slot.starts_at, source, user_zone,
         timedelta(minutes=where.jumuah_length), early=setup.jumuah_arrive_early_minutes, fit=choice.fit,
@@ -371,7 +376,7 @@ def announced_iqamah(
     since Maghrib starts at sunset. The minutes are added in real time
     (UTC), so a clock change can't stretch or shrink them.
     """
-    label = main.times.announcement.label
+    label = rule.label or main.times.announcement.label
     if rule.clock is not None:
         return at_local(local_date, rule.clock, main.time_zone), f"{main.label} iqamah ({label})"
     base_prayer = name if rule.base == "adhan" else "maghrib"
@@ -389,19 +394,33 @@ def announced_iqamah(
     return target, f"{main.label} iqamah ({label}: {minutes} after {where})"
 
 
+def _in_its_time(name: str, target: datetime, day: DailyPrayerTimes) -> bool:
+    """Not before the calculated adhan, and a Fajr is done by sunrise.
+
+    An announced clock time can stay in use for months while the adhan
+    moves. KMA's 2:45 pm Asr is before the adhan from January 30, 2027.
+    """
+    if target < getattr(day, name).time:
+        return False
+    return name != "fajr" or event_end(target, PRAYER_LENGTHS[name]) <= day.sunrise.time
+
+
 def _masjid_time(
     name: str, local_date: date, day: DailyPrayerTimes, main: MasjidContext, main_day, user_zone: str
-) -> tuple[datetime, str]:
-    """A masjid prayer's target (the iqamah, or the calculated start), and where it came from."""
+) -> tuple[datetime, str, str]:
+    """A masjid prayer's target (the iqamah, or the calculated start), where it came from, and its description."""
     announced = _announced(main, local_date)
     if announced and name in announced.iqamah:
-        return announced_iqamah(announced.iqamah[name], name, local_date, day, main, main_day)
+        rule = announced.iqamah[name]
+        target, source = announced_iqamah(rule, name, local_date, day, main, main_day)
+        if _in_its_time(name, target, day):
+            return target, source, f"{main.label} iqamah ({rule.label})" if rule.label else ""
     calculated: PrayerTime = getattr(day, name)
     iqamah = main_day.iqamah.get(name) if main_day else None
     if iqamah is not None:
         source = f"{main.label} iqamah ({main.times.source_label}, updated {_updated(main.times, user_zone)})"
-        return at_local(local_date, iqamah, main.time_zone), source
-    return calculated.time, f"Calculated start time ({method_text(calculated)}). {main.label}'s iqamah time isn't available."
+        return at_local(local_date, iqamah, main.time_zone), source, ""
+    return calculated.time, f"Calculated start time ({method_text(calculated)}). {main.label}'s iqamah time isn't available.", ""
 
 
 def _windows(
@@ -489,10 +508,12 @@ def plan_day(
     for name in names:
         if setup.place_for(local_date.weekday(), name) != "masjid":
             continue
-        target, source = _masjid_time(name, local_date, day, main, main_day, user_zone)
+        target, source, description = _masjid_time(name, local_date, day, main, main_day, user_zone)
         length = PRAYER_LENGTHS[name]
         if masjid_is_free(target, setup.arrive_early_minutes, main.drive_seconds, length, busy):
-            at_masjid[name] = _masjid_events(setup, local_date, name, PRAYER_TITLES[name], main, target, source, user_zone)
+            at_masjid[name] = _masjid_events(
+                setup, local_date, name, PRAYER_TITLES[name], main, target, source, user_zone, description=description
+            )
         else:
             not_at_masjid[name] = (target, source)
 

@@ -73,6 +73,7 @@ def test_the_real_kma_file_loads():
         27: ["11:30", "12:40", "13:30"],
     }
     assert kma.day(date(2026, 10, 31)) is None
+    assert kma.day(date(2026, 12, 21)) is None
     assert kma.day(date(2026, 12, 1)) is None
     # Only Fridays get Jumuah.
     assert kma.day(date(2026, 11, 7)).jumuah == ()
@@ -351,3 +352,186 @@ def test_settings_says_when_announced_times_are_used(client, fake_google, fake_p
     fetch(db, http, datetime(2026, 11, 2, 8, 0, tzinfo=TORONTO))
     status = client.get("/settings").json()["main_masjid"]["iqamah_status"]
     assert status.endswith(". Iqamah and Jumuah times from the KMA announcement are used from Nov 1 to Nov 30, 2026")
+
+
+# ---- Times entered by hand, with no end date ----
+
+# KMA's iqamah from December 22, 2026, in the real kma.json. The dates below
+# use the calculated adhan, since MAWAQIT has never been read in these tests.
+BY_HAND = "KMA iqamah (last updated December 17, 2026)"
+JUMUAH_BY_HAND = "KMA Jumuah (last updated December 17, 2026)"
+
+
+def open_entry(start: str, isha: str, **extra) -> dict:
+    return {"start": start, "end": None, "iqamah": {"isha": isha}, **extra}
+
+
+def at(day: date) -> datetime:
+    return datetime(day.year, day.month, day.day, 0, 30, tzinfo=TORONTO)
+
+
+@pytest.mark.real_announcements
+def test_the_real_kma_times_from_december_22_have_no_end():
+    announced._load_dir.cache_clear()
+    kma = announcement_for("id/9793")
+    for day in (date(2026, 12, 22), date(2027, 6, 1)):
+        rules = kma.day(day).iqamah
+        assert {name: rule.text() for name, rule in rules.items()} == {
+            "fajr": "06:30", "dhuhr": "12:30", "asr": "14:45", "maghrib": "5 minutes after the adhan", "isha": "19:40",
+        }
+        assert {rule.label for rule in rules.values()} == {"last updated December 17, 2026"}
+    announced._load_dir.cache_clear()
+
+
+def test_a_newer_entry_replaces_one_with_no_end():
+    data = {"label": "X", "mawaqit_ids": ["x"], "entries": [open_entry("2027-01-10", "20:00"), open_entry("2026-12-22", "19:40")]}
+    found = parse(data, "x")
+    assert found.day(date(2027, 1, 9)).iqamah["isha"].text() == "19:40"
+    assert found.day(date(2027, 1, 10)).iqamah["isha"].text() == "20:00"
+
+
+def test_a_forgotten_end_date_is_refused():
+    # No end has to be written as null, so leaving it out by mistake isn't "forever".
+    with pytest.raises(BadAnnouncement, match="end must be a date"):
+        parse({"label": "X", "mawaqit_ids": ["x"], "entries": [{"start": "2026-12-22", "iqamah": {"isha": "19:40"}}]}, "x")
+
+
+def test_times_entered_by_hand_are_in_the_calendar_and_the_description(db, http, user, fake_google, folder):
+    write(folder, "kma.json", kma_file())
+    day = date(2026, 12, 22)
+    refresh(db, http, user, at(day))
+    events = google_events(fake_google)
+    from sqlalchemy.orm import Session
+
+    from app.user_settings import load_setup
+
+    with Session(db) as session:
+        setup = load_setup(session, user)
+    calculated = calculate_prayer_times(setup.latitude, setup.longitude, day, setup.time_zone, setup.method, setup.asr_method)
+    maghrib = (calculated.maghrib.time + timedelta(minutes=5)).astimezone(TORONTO)
+    assert iqamah(fake_google, day) == {
+        "fajr": "06:30", "dhuhr": "12:30", "asr": "14:45", "maghrib": maghrib.strftime("%H:%M"), "isha": "19:40",
+    }
+    for name in ("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"):
+        assert titled(events, day, f"{name} at KMA")["description"] == BY_HAND
+
+
+def test_an_iqamah_entered_by_hand_is_never_before_the_adhan(db, http, user, fake_google, folder):
+    # By February 10 the calculated Asr adhan is after 2:45 pm.
+    write(folder, "kma.json", kma_file())
+    day = date(2027, 2, 10)
+    refresh(db, http, user, at(day))
+    asr = titled(google_events(fake_google), day, "Asr at KMA")
+    assert clock(asr) > "14:45"
+    assert source(db, asr).startswith("Calculated start time")
+    assert "description" not in asr
+
+
+def test_a_fajr_entered_by_hand_is_never_after_sunrise(db, http, user, fake_google, folder):
+    # On March 12, the last week before the clocks change, sunrise is before 6:30 am.
+    write(folder, "kma.json", kma_file())
+    day = date(2027, 3, 12)
+    refresh(db, http, user, at(day))
+    fajr = titled(google_events(fake_google), day, "Fajr at KMA")
+    assert clock(fajr) < "06:00"
+    assert source(db, fajr).startswith("Calculated start time")
+
+
+def test_home_prayers_dont_mention_times_entered_by_hand(db, http, fake_google, folder):
+    write(folder, "kma.json", kma_file())
+    uid = add_user(fake_google, db, "user-a", masjid_name="Kanata Muslim Association", short_name="KMA")
+    link(db, masjid_id(db, "Kanata Muslim Association"), "kma-kanata")
+    day = date(2026, 12, 22)
+    refresh(db, http, uid, at(day))
+    isha = titled(google_events(fake_google), day, "Isha")
+    assert clock(isha) < "18:30"
+    assert "description" not in isha
+
+
+def test_settings_says_when_times_entered_by_hand_start(client, fake_google, fake_photon, db, set_today, folder):
+    from tests.conftest import sign_in
+    from tests.setup_helpers import setup_through_api
+
+    write(folder, "kma.json", kma_file())
+    sign_in(client, fake_google)
+    set_today(date(2026, 12, 23))
+    assert setup_through_api(client, fake_photon).status_code == 200
+    link(db, masjid_id(db, "Kanata Muslim Association"), "kma-kanata")
+    # Still December 22 in January, when the regular Jumuah times start.
+    for day in (date(2026, 12, 23), date(2026, 12, 25), date(2027, 1, 9)):
+        set_today(day)
+        status = client.get("/settings").json()["main_masjid"]["iqamah_status"]
+        assert status.endswith(". Iqamah and Jumuah times (last updated December 17, 2026) are used from Dec 22, 2026")
+
+
+@pytest.mark.real_announcements
+@pytest.mark.parametrize(
+    "friday, times",
+    [
+        (date(2026, 12, 25), ["11:40", "12:45", "13:35"]),
+        (date(2027, 1, 1), ["11:40", "12:45", "13:40"]),
+        (date(2027, 1, 8), ["11:30", "12:40", "13:40"]),
+        (date(2027, 2, 26), ["11:30", "12:40", "13:40"]),
+    ],
+)
+def test_the_real_kma_jumuah_times_from_december_25(friday, times):
+    announced._load_dir.cache_clear()
+    day = announcement_for("id/9793").day(friday)
+    assert [slot.time.strftime("%H:%M") for slot in day.jumuah] == times
+    assert day.jumuah_label == "last updated December 17, 2026"
+    # The daily iqamah is still there.
+    assert day.iqamah["isha"].text() == "19:40"
+    announced._load_dir.cache_clear()
+
+
+def test_kma_jumuah_entered_by_hand_is_in_the_calendar_and_the_description(db, http, user, fake_google, folder):
+    from tests.test_jumuah_calendar import set_settings
+
+    write(folder, "kma.json", kma_file())
+    set_settings(db, user, jumuah_pick_masjid_id=masjid_id(db, "Kanata Muslim Association"), jumuah_pick_order=3)
+    refresh(db, http, user, at(date(2026, 12, 22)))
+    for friday, third in ((date(2026, 12, 25), "13:35"), (date(2027, 1, 1), "13:40")):
+        jumuah = titled(google_events(fake_google), friday, "Jumuah at KMA")
+        assert clock(jumuah) == third
+        assert jumuah["description"] == JUMUAH_BY_HAND
+        assert source(db, jumuah) == JUMUAH_BY_HAND
+
+
+def test_a_jumuah_that_isnt_the_pick_says_why_and_where_the_time_came_from(db, http, user, fake_google, folder):
+    from tests.test_jumuah_calendar import set_settings
+
+    write(folder, "kma.json", kma_file())
+    set_settings(db, user, jumuah_pick_masjid_id=masjid_id(db, "Kanata Muslim Association"), jumuah_pick_order=1)
+    # Busy 11:00 am to 12:00 pm on Dec 25 covers the 11:40 Jumuah.
+    fake_google.busy["user-a"] = [("2026-12-25T16:00:00Z", "2026-12-25T17:00:00Z")]
+    refresh(db, http, user, at(date(2026, 12, 22)))
+    jumuah = titled(google_events(fake_google), date(2026, 12, 25), "Jumuah at KMA")
+    assert clock(jumuah) == "12:45"
+    assert jumuah["description"] == (
+        "Your pick (1st Jumuah) clashes with your calendar, so this is the earliest Jumuah that fits. " + JUMUAH_BY_HAND
+    )
+
+
+def test_the_settings_notice_only_says_adhan_times_are_calculated(client, fake_google, fake_photon, db, set_today, folder):
+    from sqlalchemy.orm import Session
+
+    from app.models import MasjidSource
+    from tests.conftest import sign_in
+    from tests.setup_helpers import setup_through_api
+
+    write(folder, "kma.json", kma_file())
+    sign_in(client, fake_google)
+    set_today(date(2026, 12, 23))
+    assert setup_through_api(client, fake_photon).status_code == 200
+    kma = masjid_id(db, "Kanata Muslim Association")
+    link(db, kma, "kma-kanata", at=datetime(2026, 11, 1, tzinfo=TORONTO))
+
+    def notices(last_read: datetime) -> list[str]:
+        with Session(db) as session:
+            session.get(MasjidSource, kma).last_success_at = last_read
+            session.commit()
+        return client.get("/settings").json()["masjid_notices"]
+
+    assert notices(datetime(2026, 12, 10, 12, 0, tzinfo=TORONTO)) == ["KMA's adhan times are calculated."]
+    # Read 3 days ago: the adhan times are still MAWAQIT's, so they aren't calculated.
+    assert notices(datetime(2026, 12, 20, 12, 0, tzinfo=TORONTO)) == []

@@ -148,8 +148,11 @@ def times_status(db: Session, masjid: Masjid, now: datetime, time_zone: str) -> 
     covering = announcement.range_covering(now.astimezone(ZoneInfo(time_zone)).date()) if announcement else None
     if covering is None:
         return status
-    start, end = covering
-    return f"{status}. Iqamah and Jumuah times from the {announcement.label} are used from {start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
+    start, end, label = covering
+    what = f"Iqamah and Jumuah times ({label})" if label else f"Iqamah and Jumuah times from the {announcement.label}"
+    if end is None:
+        return f"{status}. {what} are used from {start:%b} {start.day}, {start.year}"
+    return f"{status}. {what} are used from {start:%b} {start.day} to {end:%b} {end.day}, {end.year}"
 
 
 def _mawaqit_status(source: MasjidSource, now: datetime, time_zone: str) -> str:
@@ -178,6 +181,8 @@ def masjid_notices(db: Session, masjids: list[tuple[Masjid, str]], now: datetime
     notice says when the calendar switches to calculated times.
     mymasjid.ca: it only shows today, so a day that wasn't read is already
     on calculated times, and the notice says that.
+    Iqamah times I entered by hand don't come from the source, so then only
+    the adhan times are calculated, once the last ones read are too old.
     """
     notices = []
     for masjid, label in masjids:
@@ -189,6 +194,12 @@ def masjid_notices(db: Session, masjids: list[tuple[Masjid, str]], now: datetime
             continue
         since = source.last_success_at or source.linked_at
         if now - since < FRESH_FOR:
+            continue
+        announcement = announcement_for(source.external_id, source.list_external_id)
+        covering = announcement.range_covering(now.astimezone(ZoneInfo(time_zone)).date()) if announcement else None
+        if covering is not None and covering[2]:
+            if not age.usable:
+                notices.append(f"{label}'s adhan times are calculated.")
             continue
         adapter = get_source(source.source)
         if age is Freshness.STALE and adapter.keeps_future_days:
